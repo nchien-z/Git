@@ -14,7 +14,18 @@ document.addEventListener('DOMContentLoaded', function() {
             // Add active class cho link được click và page tương ứng
             this.classList.add('active');
             const pageId = this.getAttribute('data-page');
-            document.getElementById(pageId).classList.add('active');
+            
+            // Xử lý trường hợp link có thể là thẻ <a> không phải nav link trên header (như btn-primary)
+            if (pageId && document.getElementById(pageId)) {
+                document.getElementById(pageId).classList.add('active');
+            } else {
+                // Nếu không có data-page, tìm id từ href (chỉ áp dụng cho các link không phải nav links chính)
+                const targetId = this.getAttribute('href').substring(1);
+                if (document.getElementById(targetId)) {
+                     document.getElementById(targetId).classList.add('active');
+                     document.querySelector(`[data-page="${targetId}"]`).classList.add('active');
+                }
+            }
             
             // Scroll lên đầu trang khi chuyển section
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -30,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log(`✅ Ảnh tải thành công: ${this.src}`);
             
             // Nếu là ảnh thành viên, thêm hiệu ứng
-            if (this.classList.contains('member-image')) {
+            if (this.classList.contains('member-image-img')) {
                 this.style.opacity = '1';
                 this.style.transform = 'scale(1)';
             }
@@ -38,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Xử lý khi ảnh lỗi
         img.addEventListener('error', function() {
-            console.log(` Lỗi tải ảnh: ${this.src}`);
+            console.log(`❌ Lỗi tải ảnh: ${this.src}`);
             
             // Đánh dấu ảnh lỗi
             this.style.border = '2px solid #ff4444';
@@ -48,27 +59,33 @@ document.addEventListener('DOMContentLoaded', function() {
             const parent = this.parentElement;
             
             // Ảnh logo
-            if (parent.classList.contains('logo') || this.classList.contains('logo-image')) {
+            if (this.classList.contains('logo-image')) {
                 this.alt = 'Lỗi tải logo CLB';
                 parent.innerHTML = '<div class="logo-placeholder">CLB<br>DSC</div>';
             }
             
             // Ảnh nhóm
-            else if (parent.classList.contains('team-photo') || this.classList.contains('team-image')) {
+            else if (this.classList.contains('team-image')) {
                 this.alt = 'Lỗi tải ảnh nhóm';
                 parent.innerHTML = '<div class="team-placeholder">BugBusters Team</div>';
             }
             
-            // Ảnh thành viên
-            else if (parent.classList.contains('member-photo') || this.classList.contains('member-image')) {
-                this.alt = 'Lỗi tải ảnh thành viên';
-                const memberName = this.alt.replace('Ảnh ', '');
-                parent.innerHTML = `<div class="member-placeholder">${memberName.charAt(0)}</div>`;
+            // Ảnh thành viên (Dùng class mới 'member-image-img' trên thẻ <img>)
+            else if (this.classList.contains('member-image-img')) {
+                const memberName = this.alt;
+                const initials = memberName.split(' ').map(n => n[0]).join(''); // Lấy chữ cái đầu
+                this.alt = `Lỗi tải ảnh thành viên: ${memberName}`;
+                
+                // Thay thế thẻ <img> bằng placeholder, giữ lại element cha (.member-image)
+                const memberImageContainer = this.parentElement;
+                memberImageContainer.innerHTML = `<div class="member-placeholder">${initials}</div>`;
+                memberImageContainer.style.border = '4px solid #ff4444'; // Đánh dấu lỗi
+                memberImageContainer.style.boxShadow = '0 0 0 5px rgba(255, 68, 68, 0.1)';
             }
         });
         
         // Thêm hiệu ứng hover cho ảnh thành viên
-        if (img.classList.contains('member-image')) {
+        if (img.classList.contains('member-image-img')) {
             img.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
             img.style.opacity = '0.9';
             
@@ -106,28 +123,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Kiểm tra ảnh thành viên
-    const memberImgs = document.querySelectorAll('.member-image');
+    const memberImgs = document.querySelectorAll('.member-image-img');
     console.log(` Tổng số ảnh thành viên: ${memberImgs.length}`);
     memberImgs.forEach((img, index) => {
         console.log(`Thành viên ${index + 1}: ${img.alt} - ${img.src}`);
     });
 
-    // 4. TẠO PLACEHOLDER STYLE NẾU ẢNH LỖI
+    // 4. TẠO PLACEHOLDER STYLE NẾU ẢNH LỖI (Sử dụng style hiện đại hơn)
     const style = document.createElement('style');
     style.textContent = `
         .logo-placeholder {
-            width: 50px;
-            height: 50px;
-            background: #4285f4;
+            width: 40px;
+            height: 40px;
+            background: #4285f4; /* Blue */
             color: white;
-            border-radius: 8px;
+            border-radius: 6px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: bold;
-            font-size: 12px;
+            font-size: 10px;
             text-align: center;
             line-height: 1.2;
+            padding: 2px;
         }
         
         .team-placeholder {
@@ -135,45 +153,28 @@ document.addEventListener('DOMContentLoaded', function() {
             height: 100%;
             background: linear-gradient(135deg, #4285f4, #34a853);
             color: white;
-            border-radius: 8px;
+            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
+            font-size: 1.8rem;
             font-weight: bold;
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.4);
+            padding: 20px;
         }
         
         .member-placeholder {
-            width: 120px;
-            height: 120px;
-            background: linear-gradient(135deg, #4285f4, #34a853);
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #fbbc05, #ff4444); /* Yellow/Red for error */
             color: white;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 2rem;
+            font-size: 2.2rem;
             font-weight: bold;
-            border: 3px solid white;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-        
-        .error {
-            position: relative;
-        }
-        
-        .error::after {
-            content: "Lỗi tải ảnh";
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: #ff4444;
-            font-size: 0.9rem;
-            background: rgba(255,255,255,0.9);
-            padding: 2px 8px;
-            border-radius: 4px;
         }
     `;
     document.head.appendChild(style);
@@ -183,10 +184,11 @@ document.addEventListener('DOMContentLoaded', function() {
         images.forEach(img => {
             if (!img.complete) {
                 img.style.opacity = '0';
-                img.style.transition = 'opacity 0.3s ease';
+                img.style.transition = 'opacity 0.5s ease';
                 
                 const handleLoad = () => {
                     img.style.opacity = '1';
+                    img.removeEventListener('load', handleLoad); // Chỉ chạy một lần
                 };
                 
                 img.addEventListener('load', handleLoad);
@@ -197,7 +199,7 @@ document.addEventListener('DOMContentLoaded', function() {
     addLoadingAnimation();
 
     // 6. LOG THÔNG TIN TRANG
-    console.log(' Trang đã được khởi chạy thành công!');
+    console.log(' ✨ Trang đã được khởi chạy thành công!');
     console.log(` Tổng số sections: ${pages.length}`);
     console.log(` Tổng số navigation links: ${navLinks.length}`);
     console.log(` Tổng số ảnh: ${images.length}`);
